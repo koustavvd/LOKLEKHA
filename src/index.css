@@ -133,8 +133,309 @@ html.lenis body {
 
 @media (prefers-reduced-motion: reduce) {
   .luxe-pill,
-  .animate-fade-in {
+  .animate-fade-in,
+  .loklekha-glass-backdrop,
+  .loklekha-glass-panel,
+  .loklekha-glass-content {
     transition: none;
     animation: none;
   }
+}
+
+/* ------------------------------------------------------------------
+   SMOKED-AMBER GLASS OVERLAY THEME (VideoPanelDrawer only)
+   Matches the golden-hour Ashoka Stambh + Sansad Bhavan film opening
+   while leaving standalone /today, /bills, and /ops pages on paper.
+   ------------------------------------------------------------------ */
+
+@keyframes loklekha-overlay-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes loklekha-overlay-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes loklekha-panel-rise-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes loklekha-panel-settle-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.994);
+  }
+}
+@keyframes loklekha-tab-fade {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.loklekha-glass-backdrop {
+  background: radial-gradient(
+    ellipse 90% 80% at 50% 35%,
+    rgba(28, 20, 12, 0.54) 0%,
+    rgba(12, 9, 6, 0.78) 100%
+  );
+  backdrop-filter: blur(18px) saturate(112%);
+  -webkit-backdrop-filter: blur(18px) saturate(112%);
+}
+.loklekha-glass-backdrop.is-open {
+  animation: loklekha-overlay-fade-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.loklekha-glass-backdrop.is-closing {
+  animation: loklekha-overlay-fade-out 0.22s ease-in both;
+}
+
+.loklekha-glass-panel {
+  background: linear-gradient(
+    180deg,
+    rgba(28, 22, 16, 0.84) 0%,
+    rgba(20, 15, 11, 0.88) 100%
+  );
+  backdrop-filter: blur(22px) saturate(118%);
+  -webkit-backdrop-filter: blur(22px) saturate(118%);
+  box-shadow:
+    inset 0 1px 0 rgba(245, 239, 228, 0.12),
+    0 28px 90px rgba(0, 0, 0, 0.62);
+  color-scheme: dark;
+}
+.loklekha-glass-panel.is-open {
+  animation: loklekha-panel-rise-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.loklekha-glass-panel.is-closing {
+  animation: loklekha-panel-settle-out 0.22s ease-in both;
+}
+
+.loklekha-glass-content {
+  animation: loklekha-tab-fade 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.loklekha-glass-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(229, 169, 60, 0.38) rgba(15, 11, 8, 0.35);
+}
+.loklekha-glass-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.loklekha-glass-scroll::-webkit-scrollbar-track {
+  background: rgba(15, 11, 8, 0.32);
+}
+.loklekha-glass-scroll::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(229, 169, 60, 0.65), rgba(200, 132, 36, 0.45));
+  border-radius: 999px;
+}
+
+/* Text & hierarchy inside smoked-amber glass overlay */
+.loklekha-glass-overlay .text-\[\#1D1814\],
+.loklekha-glass-overlay .text-\[\#3E352D\] {
+  color: #f5efe4;
+}
+.loklekha-glass-overlay .text-\[\#594E43\],
+.loklekha-glass-overlay .text-\[\#6F6254\],
+.loklekha-glass-overlay .text-\[\#BFB097\] {
+  color: #c8b9a6;
+}
+.loklekha-glass-overlay .text-\[\#1A365D\] {
+  color: #e5a93c;
+}
+.loklekha-glass-overlay .group:hover .group-hover\:text-\[\#1A365D\],
+.loklekha-glass-overlay .hover\:text-\[\#1A365D\]:hover {
+  color: #f2c96b;
+}
+.loklekha-glass-overlay .hover\:text-\[\#1D1814\]:hover {
+  color: #f5efe4;
+}
+
+/* Semantic badge text colors (legible luminous tones on dark amber glass) */
+.loklekha-glass-overlay .text-\[\#1D4733\],
+.loklekha-glass-overlay .text-\[\#22543D\] {
+  color: #8ee0ae;
+}
+.loklekha-glass-overlay .text-\[\#6D4B13\],
+.loklekha-glass-overlay .text-\[\#6E360A\],
+.loklekha-glass-overlay .text-\[\#8C450E\],
+.loklekha-glass-overlay .text-\[\#B85D16\] {
+  color: #f2c96b;
+}
+.loklekha-glass-overlay .text-\[\#7A1E2C\] {
+  color: #f5a3ab;
+}
+
+/* Surfaces & cards */
+.loklekha-glass-overlay .bg-\[\#FBF8F3\],
+.loklekha-glass-overlay .bg-\[\#FBF8F3\]\/96 {
+  background-color: rgba(245, 239, 228, 0.045);
+}
+.loklekha-glass-overlay .bg-\[\#F3EDE2\],
+.loklekha-glass-overlay .bg-\[\#F3EDE2\]\/60,
+.loklekha-glass-overlay .bg-\[\#F3EDE2\]\/65,
+.loklekha-glass-overlay .bg-\[\#F3EDE2\]\/70,
+.loklekha-glass-overlay .bg-\[\#F3EDE2\]\/75,
+.loklekha-glass-overlay .bg-\[\#F3EDE2\]\/80,
+.loklekha-glass-overlay .bg-\[\#EAE1D2\]\/70 {
+  background-color: rgba(229, 169, 60, 0.065);
+}
+.loklekha-glass-overlay .hover\:bg-\[\#F3EDE2\]\/75:hover,
+.loklekha-glass-overlay .hover\:bg-\[\#F3EDE2\]:hover {
+  background-color: rgba(229, 169, 60, 0.11);
+}
+/* Grid gap wrapper backgrounds (creates crisp antique-gold hairline grids between cards) */
+.loklekha-glass-overlay .bg-\[\#DDD2BF\] {
+  background-color: rgba(212, 175, 55, 0.18);
+}
+
+/* Semantic tinted badge / callout surfaces */
+.loklekha-glass-overlay .bg-\[\#22543D\]\/8,
+.loklekha-glass-overlay .bg-\[\#22543D\]\/10 {
+  background-color: rgba(46, 160, 96, 0.15);
+}
+.loklekha-glass-overlay .bg-\[\#C99A45\]\/10,
+.loklekha-glass-overlay .bg-\[\#C99A45\]\/12,
+.loklekha-glass-overlay .bg-\[\#B85D16\]\/8 {
+  background-color: rgba(229, 169, 60, 0.14);
+}
+.loklekha-glass-overlay .bg-\[\#1A365D\]\/6,
+.loklekha-glass-overlay .bg-\[\#1A365D\]\/8,
+.loklekha-glass-overlay .bg-\[\#1A365D\]\/10,
+.loklekha-glass-overlay .bg-\[\#1A365D\]\/12 {
+  background-color: rgba(229, 169, 60, 0.11);
+}
+.loklekha-glass-overlay .bg-\[\#8B2635\]\/6,
+.loklekha-glass-overlay .bg-\[\#8B2635\]\/8,
+.loklekha-glass-overlay .bg-\[\#8B2635\]\/10 {
+  background-color: rgba(205, 92, 102, 0.16);
+}
+
+/* Solid CTA / active buttons */
+.loklekha-glass-overlay .bg-\[\#1A365D\],
+.loklekha-glass-overlay .bg-\[\#132948\],
+.loklekha-glass-overlay .bg-\[\#152B4A\] {
+  background-color: #e5a93c;
+  color: #140f0b;
+}
+.loklekha-glass-overlay .hover\:bg-\[\#132948\]:hover,
+.loklekha-glass-overlay .hover\:bg-\[\#152B4A\]:hover {
+  background-color: #efc061;
+  color: #140f0b;
+}
+.loklekha-glass-overlay .bg-\[\#1A365D\] .text-\[\#FBF8F3\],
+.loklekha-glass-overlay .bg-\[\#1A365D\].text-\[\#FBF8F3\] {
+  color: #140f0b;
+}
+.loklekha-glass-overlay .bg-\[\#22543D\] {
+  background-color: #3d9a66;
+  color: #0e1712;
+}
+.loklekha-glass-overlay .bg-\[\#B85D16\] {
+  background-color: #e07820;
+}
+.loklekha-glass-overlay .bg-\[\#8F641B\] {
+  background-color: #e5a93c;
+}
+
+/* Borders, dividers & underline decorations */
+.loklekha-glass-overlay .border-\[\#DDD2BF\],
+.loklekha-glass-overlay .border-\[\#EAE1D2\],
+.loklekha-glass-overlay .border-\[\#BFB097\],
+.loklekha-glass-overlay .border-\[\#594E43\]\/25,
+.loklekha-glass-overlay .border-\[\#FBF8F3\] {
+  border-color: rgba(212, 175, 55, 0.22);
+}
+.loklekha-glass-overlay .divide-\[\#DDD2BF\] > :not(:first-child),
+.loklekha-glass-overlay .divide-\[\#EAE1D2\] > :not(:first-child),
+.loklekha-glass-overlay .divide-\[\#DDD2BF\] > :not(:last-child),
+.loklekha-glass-overlay .divide-\[\#EAE1D2\] > :not(:last-child) {
+  border-color: rgba(212, 175, 55, 0.16);
+}
+.loklekha-glass-overlay .border-\[\#1A365D\],
+.loklekha-glass-overlay .border-\[\#1A365D\]\/25,
+.loklekha-glass-overlay .border-\[\#1A365D\]\/30,
+.loklekha-glass-overlay .border-\[\#1A365D\]\/35,
+.loklekha-glass-overlay .border-\[\#1A365D\]\/40,
+.loklekha-glass-overlay .border-\[\#1A365D\]\/50,
+.loklekha-glass-overlay .hover\:border-\[\#1A365D\]\/40:hover,
+.loklekha-glass-overlay .hover\:border-\[\#1A365D\]\/50:hover,
+.loklekha-glass-overlay .hover\:border-\[\#1A365D\]:hover {
+  border-color: rgba(229, 169, 60, 0.42);
+}
+.loklekha-glass-overlay .border-\[\#22543D\]\/30,
+.loklekha-glass-overlay .border-\[\#22543D\]\/35,
+.loklekha-glass-overlay .border-\[\#22543D\]\/40 {
+  border-color: rgba(110, 210, 145, 0.34);
+}
+.loklekha-glass-overlay .border-\[\#8F641B\]\/30,
+.loklekha-glass-overlay .border-\[\#8F641B\]\/35,
+.loklekha-glass-overlay .border-\[\#B85D16\]\/30,
+.loklekha-glass-overlay .border-\[\#B85D16\]\/35,
+.loklekha-glass-overlay .border-\[\#B85D16\]\/40 {
+  border-color: rgba(229, 169, 60, 0.36);
+}
+.loklekha-glass-overlay .border-\[\#8B2635\]\/30,
+.loklekha-glass-overlay .border-\[\#8B2635\]\/35 {
+  border-color: rgba(220, 120, 130, 0.34);
+}
+.loklekha-glass-overlay .decoration-\[\#1A365D\]\/30,
+.loklekha-glass-overlay .decoration-\[\#1A365D\]\/35 {
+  text-decoration-color: rgba(229, 169, 60, 0.45);
+}
+.loklekha-glass-overlay .hover\:decoration-\[\#1A365D\]:hover {
+  text-decoration-color: #e5a93c;
+}
+
+/* Form controls inside smoked-amber glass overlay */
+.loklekha-glass-overlay input,
+.loklekha-glass-overlay select,
+.loklekha-glass-overlay textarea {
+  background-color: rgba(14, 10, 7, 0.62);
+  border-color: rgba(212, 175, 55, 0.28);
+  color: #f5efe4;
+}
+.loklekha-glass-overlay input::placeholder,
+.loklekha-glass-overlay textarea::placeholder {
+  color: rgba(200, 185, 166, 0.62);
+}
+.loklekha-glass-overlay input:focus,
+.loklekha-glass-overlay select:focus,
+.loklekha-glass-overlay textarea:focus {
+  outline: none;
+  border-color: rgba(229, 169, 60, 0.78);
+  box-shadow: 0 0 0 2px rgba(229, 169, 60, 0.16);
+}
+.loklekha-glass-overlay option {
+  background-color: #1c1610;
+  color: #f5efe4;
+}
+.loklekha-glass-overlay input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.84) sepia(0.45) saturate(1.8) hue-rotate(5deg);
+  opacity: 0.85;
+  cursor: pointer;
+}
+.loklekha-glass-overlay input[type="date"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
+/* Subtle selection & focus inside the dark glass overlay */
+.loklekha-glass-overlay ::selection {
+  background: rgba(229, 169, 60, 0.28);
+  color: #fffbf4;
+}
+.loklekha-glass-overlay :focus-visible {
+  outline-color: #e5a93c;
 }

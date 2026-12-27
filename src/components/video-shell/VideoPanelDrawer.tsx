@@ -1,4 +1,4 @@
-import {useEffect} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {PRIMARY_NAV} from '../../data/navigation';
 import {Link} from '../../lib/router';
 import {AshokaChakra} from '../AshokaChakra';
@@ -62,25 +62,52 @@ interface VideoPanelDrawerProps {
   onClose: () => void;
 }
 
+const CLOSE_MS = 220;
+
 export function VideoPanelDrawer({
   panel,
   onSelectPanel,
   onOpenAi,
   onClose,
 }: VideoPanelDrawerProps) {
+  const [renderedPanel, setRenderedPanel] = useState<PanelKey | null>(panel);
+  const [closing, setClosing] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
-    if (!panel) return;
+    if (panel) {
+      setRenderedPanel(panel);
+      setClosing(false);
+      return;
+    }
+    if (!renderedPanel) return;
+    setClosing(true);
+    const timer = window.setTimeout(() => {
+      setRenderedPanel(null);
+      setClosing(false);
+    }, CLOSE_MS);
+    return () => window.clearTimeout(timer);
+  }, [panel, renderedPanel]);
+
+  useEffect(() => {
+    if (renderedPanel && scrollRef.current) {
+      scrollRef.current.scrollTo({top: 0, behavior: 'auto'});
+    }
+  }, [renderedPanel]);
+
+  useEffect(() => {
+    if (!renderedPanel) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [panel, onClose]);
+  }, [renderedPanel, onClose]);
 
-  if (!panel) return null;
+  if (!renderedPanel) return null;
 
   const renderContent = () => {
-    switch (panel) {
+    switch (renderedPanel) {
       case 'briefing':
         return <DailyBriefingPage />;
       case 'explorer':
@@ -118,43 +145,48 @@ export function VideoPanelDrawer({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={PANEL_LABELS[panel]}
+      aria-label={PANEL_LABELS[renderedPanel]}
       data-lenis-prevent
-      className="fixed inset-0 z-[70] flex justify-end bg-[#0F0B08]/62 backdrop-blur-[3px]"
+      className={`loklekha-glass-backdrop fixed inset-0 z-[70] flex items-center justify-center p-0 sm:p-4 md:p-6 lg:p-8 ${
+        closing ? 'is-closing' : 'is-open'
+      }`}
       onClick={onClose}
     >
+      {/* Centered smoked-amber glass overlay — full-width with balanced margins over the blurred hero */}
       <div
         data-lenis-prevent
-        className="flex h-full w-full max-w-[1120px] flex-col bg-[#FBF8F3] text-[#1D1814] shadow-[-16px_0_50px_rgba(0,0,0,0.45)]"
+        className={`loklekha-glass-overlay loklekha-glass-panel flex h-full w-full max-w-[1440px] flex-col overflow-hidden rounded-none border border-[rgba(212,175,55,0.22)] text-[#F5EFE4] sm:rounded-[6px] ${
+          closing ? 'is-closing' : 'is-open'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top bar inside drawer — stays locked while scrolling panel content */}
-        <div className="shrink-0 border-b border-[#DDD2BF] bg-[#FBF8F3]">
+        {/* Top bar — smoked amber glass locked above scrollable content */}
+        <div className="shrink-0 border-b border-[rgba(212,175,55,0.2)] bg-[rgba(18,13,9,0.52)]">
           <div
             aria-hidden="true"
             className="h-[2px] w-full"
             style={{
               background:
-                'linear-gradient(90deg, #B85D16 0%, #C99A45 50%, #22543D 100%)',
+                'linear-gradient(90deg, rgba(224,120,32,0.92) 0%, rgba(229,169,60,0.96) 50%, rgba(46,138,86,0.9) 100%)',
             }}
           />
-          <div className="flex items-center justify-between gap-4 px-5 py-3.5 md:px-8">
-            <div className="flex items-center gap-2.5">
-              <AshokaChakra className="size-5 text-[#1A365D]" strokeWidth={1.35} />
-              <span className="font-serif text-[1.1rem] font-semibold tracking-[0.14em] uppercase text-[#1D1814]">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 md:px-9">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <AshokaChakra className="size-5 shrink-0 text-[#E5A93C] drop-shadow-[0_0_8px_rgba(229,169,60,0.35)]" strokeWidth={1.3} />
+              <span className="font-serif text-[1.12rem] font-medium tracking-[0.16em] uppercase text-[#F5EFE4]">
                 LokLekha
               </span>
-              <span className="text-[#BFB097]">/</span>
-              <span className="font-mono text-[0.68rem] uppercase tracking-[0.1em] text-[#594E43]">
-                {PANEL_LABELS[panel]}
+              <span className="text-[rgba(212,175,55,0.45)]">/</span>
+              <span className="truncate font-mono text-[0.66rem] uppercase tracking-[0.12em] text-[#C8B9A6]">
+                {PANEL_LABELS[renderedPanel]}
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2.5">
               {onOpenAi && (
                 <button
                   type="button"
                   onClick={onOpenAi}
-                  className="inline-flex items-center gap-1.5 rounded-sm border border-[#D4A24C] bg-gradient-to-b from-[#FFF7E6] to-[#F3E2BC] px-3 py-1.5 font-mono text-[0.62rem] font-semibold uppercase tracking-[0.08em] text-[#B85D16] transition-colors hover:brightness-98"
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-[#E5A93C]/80 bg-gradient-to-b from-[#EFC061] to-[#C88424] px-3.5 py-1.5 font-mono text-[0.62rem] font-semibold uppercase tracking-[0.1em] text-[#140F0B] shadow-[0_2px_16px_rgba(229,169,60,0.28)] transition-all hover:brightness-105"
                 >
                   <span aria-hidden="true">✦</span>
                   <span>Ask AI</span>
@@ -164,27 +196,27 @@ export function VideoPanelDrawer({
                 type="button"
                 onClick={onClose}
                 aria-label="Close panel and return to film"
-                className="rounded-sm border border-[#DDD2BF] bg-[#F3EDE2] px-3 py-1.5 font-mono text-[0.64rem] font-medium uppercase tracking-[0.1em] text-[#1D1814] transition-colors hover:border-[#1A365D]/40 hover:text-[#1A365D]"
+                className="rounded-sm border border-[rgba(212,175,55,0.26)] bg-[rgba(245,239,228,0.06)] px-3.5 py-1.5 font-mono text-[0.63rem] font-medium uppercase tracking-[0.1em] text-[#F5EFE4] transition-colors hover:border-[#E5A93C]/70 hover:bg-[rgba(229,169,60,0.12)] hover:text-[#E5A93C]"
               >
                 Back to Film ✕
               </button>
             </div>
           </div>
 
-          {/* Quick switcher tabs inside the drawer */}
-          <div className="overflow-x-auto border-t border-[#EAE1D2] px-5 md:px-8">
-            <div className="flex min-w-max items-center gap-5">
+          {/* Quick switcher tabs */}
+          <div className="overflow-x-auto border-t border-[rgba(212,175,55,0.14)] px-5 md:px-9">
+            <div className="flex min-w-max items-center gap-6">
               {QUICK_TABS.map((t) => {
-                const active = panel === t.key;
+                const active = renderedPanel === t.key;
                 return (
                   <button
                     key={t.key}
                     type="button"
                     onClick={() => onSelectPanel(t.key)}
-                    className={`border-b-2 py-2.5 font-mono text-[0.62rem] font-medium uppercase tracking-[0.12em] transition-colors ${
+                    className={`border-b-2 py-2.5 font-mono text-[0.62rem] font-medium uppercase tracking-[0.13em] transition-colors ${
                       active
-                        ? 'border-[#1A365D] text-[#1A365D]'
-                        : 'border-transparent text-[#6F6254] hover:text-[#1D1814]'
+                        ? 'border-[#E5A93C] text-[#E5A93C]'
+                        : 'border-transparent text-[#C8B9A6] hover:text-[#F5EFE4]'
                     }`}
                   >
                     {t.label}
@@ -197,30 +229,41 @@ export function VideoPanelDrawer({
 
         {/* Scrollable module content */}
         <div
+          ref={scrollRef}
           data-lenis-prevent
-          className="flex-1 overflow-y-auto px-5 py-8 md:px-9 md:py-10"
+          className="loklekha-glass-scroll flex-1 overflow-y-auto px-5 py-8 md:px-10 md:py-10"
         >
-          {renderContent()}
+          <div key={renderedPanel} className="loklekha-glass-content mx-auto max-w-[1260px]">
+            {renderContent()}
 
-          {/* Subtle internal editorial footer */}
-          <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-[#DDD2BF] pt-6 font-mono text-[0.62rem] uppercase tracking-[0.1em] text-[#6F6254]">
-            <span>Independent · Non-Partisan · Zero Fabricated Records</span>
-            <div className="flex flex-wrap gap-5">
-              <button type="button" onClick={() => onSelectPanel('about')} className="hover:text-[#1A365D]">
-                About
-              </button>
-              <button type="button" onClick={() => onSelectPanel('methodology')} className="hover:text-[#1A365D]">
-                Methodology
-              </button>
-              <Link to="/today/parliament/admin" className="hover:text-[#1A365D]">
-                Briefing Console
-              </Link>
-              <Link to="/bills/review" className="hover:text-[#1A365D]">
-                Bill Console
-              </Link>
-              <Link to="/ops" className="hover:text-[#1A365D]">
-                Data Ops
-              </Link>
+            {/* Subtle internal editorial footer */}
+            <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(212,175,55,0.2)] pt-6 font-mono text-[0.62rem] uppercase tracking-[0.1em] text-[#C8B9A6]">
+              <span>Independent · Non-Partisan · Zero Fabricated Records</span>
+              <div className="flex flex-wrap gap-5">
+                <button
+                  type="button"
+                  onClick={() => onSelectPanel('about')}
+                  className="transition-colors hover:text-[#E5A93C]"
+                >
+                  About
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSelectPanel('methodology')}
+                  className="transition-colors hover:text-[#E5A93C]"
+                >
+                  Methodology
+                </button>
+                <Link to="/today/parliament/admin" className="transition-colors hover:text-[#E5A93C]">
+                  Briefing Console
+                </Link>
+                <Link to="/bills/review" className="transition-colors hover:text-[#E5A93C]">
+                  Bill Console
+                </Link>
+                <Link to="/ops" className="transition-colors hover:text-[#E5A93C]">
+                  Data Ops
+                </Link>
+              </div>
             </div>
           </div>
         </div>
