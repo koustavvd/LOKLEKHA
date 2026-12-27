@@ -158,6 +158,10 @@ export function VideoFirstLokLekha() {
   const centerSubtitleRef = useRef<HTMLParagraphElement>(null);
   const mountSubtitleRef = useRef<HTMLSpanElement>(null);
   const heroScrimRef = useRef<HTMLDivElement>(null);
+  const lockupParallaxRef = useRef<HTMLDivElement>(null);
+  const chapterParallaxRef = useRef<HTMLDivElement>(null);
+  const keyScrollTargetRef = useRef<number | null>(null);
+  const keyScrollResetTimerRef = useRef<number | null>(null);
 
   const wordmarkGeomRef = useRef<FlightGeom>({dx: -420, dy: -260, endScale: 0.174});
   const chakraGeomRef = useRef<FlightGeom>({dx: -540, dy: -210, endScale: 0.2895});
@@ -223,6 +227,20 @@ export function VideoFirstLokLekha() {
 
   const handleBeatChange = useCallback((label: string) => setHeroBeat(label), []);
   const handleSceneChange = useCallback((idx: number) => setSceneIdx(idx), []);
+  const handleParallaxChange = useCallback((nx: number, ny: number, velocity: number) => {
+    // Fade lockup parallax smoothly to zero as it docks into the header slot so the navbar stays pixel-locked
+    if (lockupParallaxRef.current) {
+      const lockupFactor = 1 - smoothstep(0, FLIGHT_END, progressRef.current);
+      const lx = nx * 9 * lockupFactor;
+      const ly = (ny * 6 - velocity * 14) * lockupFactor;
+      lockupParallaxRef.current.style.transform = `translate3d(${lx.toFixed(2)}px, ${ly.toFixed(2)}px, 0)`;
+    }
+    if (chapterParallaxRef.current) {
+      const cx = nx * 12;
+      const cy = ny * 7 - velocity * 20;
+      chapterParallaxRef.current.style.transform = `translate3d(${cx.toFixed(2)}px, ${cy.toFixed(2)}px, 0)`;
+    }
+  }, []);
 
   useEffect(() => {
     measureFlight();
@@ -297,6 +315,7 @@ export function VideoFirstLokLekha() {
     if (activePanel || aiOpen) {
       lenisRef.current?.stop();
       document.body.style.overflow = 'hidden';
+      keyScrollTargetRef.current = null;
     } else {
       lenisRef.current?.start();
       document.body.style.overflow = '';
@@ -305,6 +324,78 @@ export function VideoFirstLokLekha() {
       document.body.style.overflow = '';
     };
   }, [activePanel, aiOpen]);
+
+  // Smooth keyboard frame scrubbing when hero is active and no overlay/input is focused
+  useEffect(() => {
+    const isEditable = (el: EventTarget | null) => {
+      if (!(el instanceof HTMLElement)) return false;
+      const tag = el.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (activePanel || aiOpen || menuOpen) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (isEditable(e.target) || isEditable(document.activeElement)) return;
+
+      let dir: 1 | -1 | 0 = 0;
+      let fraction = 0.024; // ~11 frames per arrow press
+
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+        dir = 1;
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+        dir = -1;
+      } else if (e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)) {
+        dir = 1;
+        fraction = 0.055; // ~25 frames per page/space press
+      } else if (e.key === 'PageUp' || (e.key === ' ' && e.shiftKey)) {
+        dir = -1;
+        fraction = 0.055;
+      }
+
+      if (dir === 0) return;
+
+      // Let focused buttons handle Space normally
+      if (e.key === ' ' && document.activeElement instanceof HTMLButtonElement) return;
+
+      e.preventDefault();
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      if (maxScroll <= 0) return;
+
+      const base = keyScrollTargetRef.current ?? window.scrollY;
+      const next = clamp(base + dir * maxScroll * fraction, 0, maxScroll);
+      keyScrollTargetRef.current = next;
+
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(next, {duration: 0.65});
+      } else {
+        window.scrollTo({top: next, behavior: 'smooth'});
+      }
+
+      if (keyScrollResetTimerRef.current) {
+        window.clearTimeout(keyScrollResetTimerRef.current);
+      }
+      keyScrollResetTimerRef.current = window.setTimeout(() => {
+        keyScrollTargetRef.current = null;
+      }, 720);
+    };
+
+    const onWheelOrTouch = () => {
+      keyScrollTargetRef.current = null;
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('wheel', onWheelOrTouch, {passive: true});
+    window.addEventListener('touchstart', onWheelOrTouch, {passive: true});
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('wheel', onWheelOrTouch);
+      window.removeEventListener('touchstart', onWheelOrTouch);
+      if (keyScrollResetTimerRef.current) {
+        window.clearTimeout(keyScrollResetTimerRef.current);
+      }
+    };
+  }, [activePanel, aiOpen, menuOpen]);
 
   const scrollTop = useCallback(() => {
     if (lenisRef.current) lenisRef.current.scrollTo(0, {duration: 1.8});
@@ -410,9 +501,11 @@ export function VideoFirstLokLekha() {
       {/* THE ENTIRE WEBSITE: Scroll ends strictly when the unified 462-frame film ends! */}
       <main>
         <FinalHero
+          interactive={!activePanel && !aiOpen && !menuOpen}
           onBeatChange={handleBeatChange}
           onSceneChange={handleSceneChange}
           onScrollProgress={applyFlight}
+          onParallaxChange={handleParallaxChange}
         />
       </main>
 
@@ -431,7 +524,8 @@ export function VideoFirstLokLekha() {
 
       {/* SINGLE flying Ashoka Chakra + SINGLE flying LOKLEKHA */}
       <div
-        className={`pointer-events-none fixed inset-0 z-[55] flex flex-col items-center justify-start pt-[29vh] sm:pt-[31vh] md:pt-[33vh] ${
+        ref={lockupParallaxRef}
+        className={`pointer-events-none fixed inset-0 z-[55] flex flex-col items-center justify-start pt-[29vh] will-change-transform sm:pt-[31vh] md:pt-[33vh] ${
           activePanel ? 'hidden' : ''
         }`}
       >
@@ -525,7 +619,8 @@ export function VideoFirstLokLekha() {
               chapter.align === 'right' ? 'justify-end text-right' : 'justify-start text-left'
             }`}
           >
-            <div key={sceneIdx} className="pointer-events-auto max-w-[640px] animate-fade-in">
+            <div ref={chapterParallaxRef} className="will-change-transform">
+              <div key={sceneIdx} className="pointer-events-auto max-w-[640px] animate-fade-in">
               <p
                 className="font-mono text-[0.6rem] font-medium tracking-[0.22em] text-[#E9C274] uppercase md:text-[0.64rem]"
                 style={{textShadow: '0 2px 14px rgba(0,0,0,0.85)'}}
@@ -558,6 +653,7 @@ export function VideoFirstLokLekha() {
                     {opt.panel && <span aria-hidden="true" className="text-[#E9C274]">↗</span>}
                   </button>
                 ))}
+              </div>
               </div>
             </div>
           </div>

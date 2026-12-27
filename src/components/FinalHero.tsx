@@ -12,6 +12,11 @@ export const FINAL_HERO_CONFIG = {
   objectPositionY: 0.2,
   /** Slow cinematic pacing: 100vh stage + 1550vh pin = 1650vh total continuous video scroll */
   pinDistance: '+=1550%',
+  /** Subtle 3D tilt limits (desktop fine-pointer only) */
+  maxTiltX: 2.3,
+  maxTiltY: 2.8,
+  /** Overscan prevents any corner exposure during ±2.8° 3D perspective tilt */
+  baseScale: 1.06,
   beats: [
     {end: 0.14, label: '01 · SANSAD BHAVAN'},
     {end: 0.27, label: '02 · BHARAT GROUNDED'},
@@ -73,24 +78,35 @@ function drawCover(
 }
 
 interface FinalHeroProps {
+  interactive?: boolean;
   onBeatChange?: (label: string) => void;
   onNearEndChange?: (nearEnd: boolean) => void;
   onSceneChange?: (sceneIdx: number) => void;
   onScrollProgress?: (p: number) => void;
+  onParallaxChange?: (nx: number, ny: number, velocity: number) => void;
 }
 
 export function FinalHero({
+  interactive = true,
   onBeatChange,
   onNearEndChange,
   onSceneChange,
   onScrollProgress,
+  onParallaxChange,
 }: FinalHeroProps) {
   const sectionRef = useRef<HTMLElement>(null);
+  const tiltLayerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
+  const interactiveRef = useRef(interactive);
+
+  useEffect(() => {
+    interactiveRef.current = interactive;
+  }, [interactive]);
 
   useEffect(() => {
     const section = sectionRef.current;
+    const tiltLayer = tiltLayerRef.current;
     const canvas = canvasRef.current;
     if (!section || !canvas) return;
 
@@ -99,6 +115,8 @@ export function FinalHero({
       onBeatChange?.(FINAL_HERO_CONFIG.beats[0].label);
       return;
     }
+
+    const supportsFineHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
     const ctx = canvas.getContext('2d', {alpha: false});
     if (!ctx) return;
@@ -118,6 +136,9 @@ export function FinalHero({
     let cw = 0;
     let ch = 0;
     let targetProgress = 0;
+    let smoothProgress = 0;
+    let prevSmoothProgress = 0;
+    let smoothVelocity = 0;
     let lastProgress = -1;
     let lastDrawnFrame = -1;
     let desiredFrame = 0;
@@ -127,7 +148,14 @@ export function FinalHero({
     let lastNearEnd = false;
     let lastScene = -1;
     let rafId = 0;
+    let lastTime = performance.now();
     let dirty = true;
+
+    // Normalized pointer state for subtle damped 3D tilt (desktop fine-pointer only)
+    let targetNx = 0;
+    let targetNy = 0;
+    let smoothNx = 0;
+    let smoothNy = 0;
 
     const resize = () => {
       const rect = section.getBoundingClientRect();
@@ -281,7 +309,7 @@ export function FinalHero({
         }
       }
 
-      if (p !== lastProgress) {
+      if (Math.abs(p - lastProgress) > 0.00001) {
         lastProgress = p;
         onScrollProgress?.(p);
         // Direct GPU transform write — zero React re-renders during scroll
@@ -327,6 +355,19 @@ export function FinalHero({
       }
     };
 
+    const onPointerMove = (e: PointerEvent) => {
+      if (!interactiveRef.current || e.pointerType === 'touch') return;
+      const w = window.innerWidth || 1;
+      const h = window.innerHeight || 1;
+      targetNx = clamp((e.clientX / w) * 2 - 1, -1, 1);
+      targetNy = clamp((e.clientY / h) * 2 - 1, -1, 1);
+    };
+
+    const onPointerLeave = () => {
+      targetNx = 0;
+      targetNy = 0;
+    };
+
     resize();
     lastBeat = FINAL_HERO_CONFIG.beats[0].label;
     onBeatChange?.(lastBeat);
@@ -334,8 +375,11 @@ export function FinalHero({
 
     const onResize = () => resize();
     window.addEventListener('resize', onResize, {passive: true});
+    if (supportsFineHover) {
+      window.addEventListener('pointermove', onPointerMove, {passive: true});
+      document.documentElement.addEventListener('pointerleave', onPointerLeave);
+    }
 
-    // Zero extra ScrollTrigger smoothing — Lenis owns the single butter-smooth momentum curve
     const st = ScrollTrigger.create({
       trigger: section,
       start: 'top top',
@@ -348,9 +392,45 @@ export function FinalHero({
       },
     });
 
-    const tick = () => {
+    const tick = (now: number) => {
       if (!alive) return;
-      renderFrame(targetProgress);
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      // Frame-rate-independent exponential inertia so frames glide forward & backward smoothly
+      const progressAlpha = 1 - Math.exp(-8.5 * dt);
+      smoothProgress += (targetProgress - smoothProgress) * progressAlpha;
+      if (Math.abs(targetProgress - smoothProgress) < 0.00005) {
+        smoothProgress = targetProgress;
+      }
+
+      // Compute damped scroll velocity (normalized roughly to [-1, 1] during active scrolling)
+      const instVel = clamp((smoothProgress - prevSmoothProgress) / dt * 2.4, -1.2, 1.2);
+      prevSmoothProgress = smoothProgress;
+      const velAlpha = 1 - Math.exp(-7 * dt);
+      smoothVelocity += (instVel - smoothVelocity) * velAlpha;
+      if (Math.abs(smoothVelocity) < 0.0005) smoothVelocity = 0;
+
+      // Smoothly damp mouse-driven 3D tilt (zero tilt on touch devices or when an overlay is open)
+      const goalNx = supportsFineHover && interactiveRef.current ? targetNx : 0;
+      const goalNy = supportsFineHover && interactiveRef.current ? targetNy : 0;
+      const tiltAlpha = 1 - Math.exp(-6.5 * dt);
+      smoothNx += (goalNx - smoothNx) * tiltAlpha;
+      smoothNy += (goalNy - smoothNy) * tiltAlpha;
+      if (Math.abs(goalNx - smoothNx) < 0.0004) smoothNx = goalNx;
+      if (Math.abs(goalNy - smoothNy) < 0.0004) smoothNy = goalNy;
+
+      if (tiltLayer) {
+        const absVel = Math.min(1, Math.abs(smoothVelocity));
+        const rx = -smoothNy * FINAL_HERO_CONFIG.maxTiltX - smoothVelocity * 0.9;
+        const ry = smoothNx * FINAL_HERO_CONFIG.maxTiltY;
+        const tz = -absVel * 22;
+        const sc = FINAL_HERO_CONFIG.baseScale + absVel * 0.026;
+        tiltLayer.style.transform = `translate3d(${(-smoothNx * 10).toFixed(2)}px, ${(-smoothNy * 7).toFixed(2)}px, ${tz.toFixed(2)}px) rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg) scale(${sc.toFixed(4)})`;
+      }
+
+      onParallaxChange?.(smoothNx, smoothNy, smoothVelocity);
+      renderFrame(smoothProgress);
       rafId = window.requestAnimationFrame(tick);
     };
     rafId = window.requestAnimationFrame(tick);
@@ -360,37 +440,52 @@ export function FinalHero({
       abortController.abort();
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
+      if (supportsFineHover) {
+        window.removeEventListener('pointermove', onPointerMove);
+        document.documentElement.removeEventListener('pointerleave', onPointerLeave);
+      }
       st.kill();
       for (const bmp of bitmaps.values()) bmp.close();
       bitmaps.clear();
     };
-  }, [onBeatChange, onNearEndChange, onSceneChange, onScrollProgress]);
+  }, [onBeatChange, onNearEndChange, onParallaxChange, onSceneChange, onScrollProgress]);
 
   return (
     <section
       ref={sectionRef}
       id="hero-stage"
-      aria-label="LOKLEKHA — 60fps supersampled continuous scroll film"
+      aria-label="LOKLEKHA — 60fps supersampled continuous 3D scroll film"
       className="relative h-screen h-[100dvh] w-full overflow-hidden border-0 bg-[#0F0B08]"
+      style={{perspective: '1200px'}}
     >
-      {/* Instant crisp frame-0 backing while WebP frame stream warms up */}
-      <img
-        src={FINAL_HERO_CONFIG.poster}
-        alt="Sansad Bhavan and Ashoka Stambh at golden hour"
-        decoding="sync"
-        fetchPriority="high"
-        className="pointer-events-none absolute inset-0 block h-full w-full select-none object-cover"
-        style={{objectPosition: 'center 20%'}}
-      />
+      {/* 3D perspective tilt & depth layer (overscanned so corners never clip at ±2.8°) */}
+      <div
+        ref={tiltLayerRef}
+        className="absolute inset-0 h-full w-full will-change-transform"
+        style={{
+          transformStyle: 'preserve-3d',
+          transform: `scale(${FINAL_HERO_CONFIG.baseScale})`,
+        }}
+      >
+        {/* Instant crisp frame-0 backing while WebP frame stream warms up */}
+        <img
+          src={FINAL_HERO_CONFIG.poster}
+          alt="Sansad Bhavan and Ashoka Stambh at golden hour"
+          decoding="sync"
+          fetchPriority="high"
+          className="pointer-events-none absolute inset-0 block h-full w-full select-none object-cover"
+          style={{objectPosition: 'center 20%'}}
+        />
 
-      {/* GPU-composited 60fps frame-sequence canvas (revealed once first bitmap paints) */}
-      <canvas
-        ref={canvasRef}
-        id="loklekha-canvas"
-        aria-label="Supersampled film from Sansad Bhavan and India map through Chanakya to 2027–2047 roadmap"
-        className="relative z-10 block h-full w-full select-none border-0"
-        style={{opacity: 0}}
-      />
+        {/* GPU-composited 60fps frame-sequence canvas (revealed once first bitmap paints) */}
+        <canvas
+          ref={canvasRef}
+          id="loklekha-canvas"
+          aria-label="Supersampled film from Sansad Bhavan and India map through Chanakya to 2027–2047 roadmap"
+          className="relative z-10 block h-full w-full select-none border-0"
+          style={{opacity: 0}}
+        />
+      </div>
 
       {/* Whisper-thin 2px Tricolour-to-Gold scroll progress rule updated directly in rAF */}
       <div
