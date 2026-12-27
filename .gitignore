@@ -1,0 +1,15 @@
+node_modules
+dist
+.vercel
+.env*
+!.env.example
+
+# Unused legacy large video files (kept locally, excluded from Git & Vercel)
+public/assets/loklekha-final.mp4
+public/assets/loklekha-master.mp4
+public/assets/chakra-journey.mp4
+public/assets/loklekha-scroll.mp4
+
+# Volatile SQLite runtime files
+data/*.db-wal
+data/*.db-shm

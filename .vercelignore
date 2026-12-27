@@ -1,0 +1,16 @@
+# Exclude unused legacy video files (~118.32 MB) from Vercel deployment (kept locally)
+public/assets/loklekha-final.mp4
+public/assets/loklekha-master.mp4
+public/assets/chakra-journey.mp4
+public/assets/loklekha-scroll.mp4
+
+# Exclude local SQLite DB (production serverless API uses api/_data/snapshot.json)
+# Leading slash ensures src/data/ TypeScript modules are still uploaded!
+/data/
+
+# Exclude local secrets, build output & dependencies
+.env
+.env.local
+.env.*.local
+/dist/
+/node_modules/

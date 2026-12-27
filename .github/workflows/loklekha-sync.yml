@@ -1,0 +1,40 @@
+name: LokLekha Daily Parliamentary Data Sync
+
+on:
+  schedule:
+    # Runs twice daily (02:30 UTC / 08:00 IST and 14:30 UTC / 20:00 IST)
+    # Independent of any developer laptop.
+    - cron: '30 2,14 * * *'
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'Source key to sync (leave empty for full sync)'
+        required: false
+        default: ''
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24 (built-in node:sqlite)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Run idempotent parliamentary ingestion
+        run: |
+          if [ -n "${{ github.event.inputs.source }}" ]; then
+            node scripts/sync.mjs --source="${{ github.event.inputs.source }}"
+          else
+            node scripts/sync.mjs
+          fi
+
+      - name: Sync session_calendar (02:00 UTC / 07:30 IST daily)
+        run: node scripts/sync-calendar.mjs
+
+      - name: Report exact SQLite counts
+        run: node scripts/sync.mjs --status
